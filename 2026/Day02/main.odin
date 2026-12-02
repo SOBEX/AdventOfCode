@@ -33,7 +33,7 @@ solve_2::#force_no_inline proc(input:[]string)->(result:=0){
    }
    order:="rvbgyo"
    for c in transmute([]u8)order{
-      for _ in 0..<m[c]{
+      if m[c]>0{
          to:=strings.index_byte(waypoints,c)
          if to>from{
             result+=to-from
@@ -41,6 +41,7 @@ solve_2::#force_no_inline proc(input:[]string)->(result:=0){
             result+=to+6-from
          }
          from=to
+         result+=6*(m[c]-1)
       }
    }
    return result
