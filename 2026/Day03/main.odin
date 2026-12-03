@@ -1,6 +1,7 @@
 package main
 
 import "base:intrinsics"
+import "core:container/bit_array"
 import "core:fmt"
 import "core:math"
 import "core:mem"
@@ -9,16 +10,18 @@ import "core:slice"
 import "core:strings"
 import "core:time"
 
-solve_1::#force_no_inline proc(input:[]string)->(result:=0){
+solve_1::#force_no_inline proc(input:[]string)->(result:=0)#no_bounds_check{
    Y:=len(input)
    X:=len(input[0])
    for y1 in 0..<Y-1{
       for x1 in 0..<X-1{
-         for i in 1..<min(Y-y1,X-x1){
-            y2:=y1+i
-            x2:=x1+i
-            if input[y1][x1]=='#'&&input[y1][x2]=='#'&&input[y2][x1]=='#'&&input[y2][x2]=='#'{
-               result+=1
+         if input[y1][x1]=='#'{
+            for i in 1..<min(Y-y1,X-x1){
+               y2:=y1+i
+               x2:=x1+i
+               if input[y1][x2]=='#'&&input[y2][x1]=='#'&&input[y2][x2]=='#'{
+                  result+=1
+               }
             }
          }
       }
@@ -26,28 +29,43 @@ solve_1::#force_no_inline proc(input:[]string)->(result:=0){
    return result
 }
 
-solve_2::#force_no_inline proc(input:[]string)->(result:=0){
+solve_2::#force_no_inline proc(input:[]string)->(result:=0)#no_bounds_check{
    Y:=len(input)
    X:=len(input[0])
-   ps:=make([dynamic][2]int,0,X*Y)
-   m:=make(map[[2]int]struct{},X*Y*2)
+   even:=make([dynamic][2]int,0,X*Y)
+   odd:=make([dynamic][2]int,0,X*Y)
+   m:bit_array.Bit_Array
+   bit_array.init(&m,Y*X)
    for y in 0..<Y{
       for x in 0..<X{
          if input[y][x]=='#'{
             p:=[2]int{x,y}
-            append(&ps,p)
-            m[p]={}
+            if (x+y)%2==0{
+               append(&even,p)
+            }else{
+               append(&odd,p)
+            }
+            bit_array.unsafe_set(&m,y*X+x)
          }
       }
    }
-   slice.sort_by(ps[:],proc(l,r:[2]int)->bool{if l.y!=r.y{return l.y<r.y}else{return l.x<r.x}})
-   for p1,i in ps[:len(ps)-1]{
-      for p2 in ps[i+1:]{
-         d:=[2]int{p1.y-p2.y,p2.x-p1.x}
-         p3:=p1+d
-         p4:=p2+d
-         if p3 in m&&p4 in m{
-            result+=1
+   both:=[][][2]int{even[:],odd[:]}
+   for ps in both{
+      if len(ps)>=2{
+         for p1,i in ps[:len(ps)-1]{
+            for p2 in ps[i+1:]{
+               sx:=p1.x+p2.x
+               sy:=p1.y+p2.y
+               dx:=p2.x-p1.x
+               dy:=p2.y-p1.y
+               p3:=[2]int{(sx-dy)/2,(sy+dx)/2}
+               if uint(p3.y)<uint(Y)&&uint(p3.x)<uint(X)&&bit_array.unsafe_get(&m,p3.y*X+p3.x){
+                  p4:=[2]int{(sx+dy)/2,(sy-dx)/2}
+                  if uint(p4.y)<uint(Y)&&uint(p4.x)<uint(X)&&bit_array.unsafe_get(&m,p4.y*X+p4.x){
+                     result+=1
+                  }
+               }
+            }
          }
       }
    }
