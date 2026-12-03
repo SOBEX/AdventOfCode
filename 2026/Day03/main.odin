@@ -29,7 +29,6 @@ solve_1::#force_no_inline proc(input:[]string)->(result:=0){
 solve_2::#force_no_inline proc(input:[]string)->(result:=0){
    Y:=len(input)
    X:=len(input[0])
-   seen:map[[4][2]int]struct{}
    for y1 in 0..<Y{
       for x1 in 0..<X{
          for y2 in 0..<Y{
@@ -53,19 +52,14 @@ solve_2::#force_no_inline proc(input:[]string)->(result:=0){
                   if y2==y4&&x2==x4 do continue
                   if y3==y4&&x3==x4 do continue
                   if input[y1][x1]=='#'&&input[y2][x2]=='#'&&input[y3][x3]=='#'&&input[y4][x4]=='#'{
-                     id:=[4][2]int{{x1,y1},{x2,y2},{x3,y3},{x4,y4}}
-                     slice.sort_by(id[:],proc(l,r:[2]int)->bool{if l.y!=r.y {return l.y<r.y}else{return l.x<r.x}})
-                     if id not_in seen{
-                        seen[id]={}
-                        result+=1
-                     }
+                     result+=1
                   }
                }
             }
          }
       }
    }
-   return result
+   return result/8
 }
 
 main::proc(){
