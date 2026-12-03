@@ -12,13 +12,13 @@ import "core:time"
 solve_1::#force_no_inline proc(input:[]string)->(result:=0){
    Y:=len(input)
    X:=len(input[0])
-   for y in 0..<Y-1{
-      for x in 0..<X-1{
-         for yy in y+1..<Y{
-            for xx in x+1..<X{
-               if input[y][x]=='#'&&input[y][xx]=='#'&&input[yy][x]=='#'&&input[yy][xx]=='#'&&yy-y==xx-x{
-                  result+=1
-               }
+   for y1 in 0..<Y-1{
+      for x1 in 0..<X-1{
+         for i in 1..<min(Y-y1,X-x1){
+            y2:=y1+i
+            x2:=x1+i
+            if input[y1][x1]=='#'&&input[y1][x2]=='#'&&input[y2][x1]=='#'&&input[y2][x2]=='#'{
+               result+=1
             }
          }
       }
@@ -29,37 +29,30 @@ solve_1::#force_no_inline proc(input:[]string)->(result:=0){
 solve_2::#force_no_inline proc(input:[]string)->(result:=0){
    Y:=len(input)
    X:=len(input[0])
-   for y1 in 0..<Y{
-      for x1 in 0..<X{
-         for y2 in 0..<Y{
-            for x2 in 0..<X{
-               if y1==y2&&x1==x2 do continue
-               dy:=y2-y1
-               dx:=x2-x1
-               ds:=[][2]int{{-1,1},{1,-1}}
-               for d in ds{
-                  y3:=y1+d[1]*dx
-                  x3:=x1+d[0]*dy
-                  y4:=y2+d[1]*dx
-                  x4:=x2+d[0]*dy
-                  if !(0<=y3&&y3<Y) do continue
-                  if !(0<=x3&&x3<X) do continue
-                  if !(0<=y4&&y4<Y) do continue
-                  if !(0<=x4&&x4<X) do continue
-                  if y1==y3&&x1==x3 do continue
-                  if y1==y4&&x1==x4 do continue
-                  if y2==y3&&x2==x3 do continue
-                  if y2==y4&&x2==x4 do continue
-                  if y3==y4&&x3==x4 do continue
-                  if input[y1][x1]=='#'&&input[y2][x2]=='#'&&input[y3][x3]=='#'&&input[y4][x4]=='#'{
-                     result+=1
-                  }
-               }
-            }
+   ps:=make([dynamic][2]int,0,X*Y)
+   m:=make(map[[2]int]struct{},X*Y*2)
+   for y in 0..<Y{
+      for x in 0..<X{
+         if input[y][x]=='#'{
+            p:=[2]int{x,y}
+            append(&ps,p)
+            m[p]={}
          }
       }
    }
-   return result/8
+   slice.sort_by(ps[:],proc(l,r:[2]int)->bool{if l.y!=r.y{return l.y<r.y}else{return l.x<r.x}})
+   for p1 in ps{
+      for p2 in ps{
+         if p1==p2 do continue
+         d:=[2]int{p1.y-p2.y,p2.x-p1.x}
+         p3:=p1+d
+         p4:=p2+d
+         if p3 in m&&p4 in m{
+            result+=1
+         }
+      }
+   }
+   return result/4
 }
 
 main::proc(){
