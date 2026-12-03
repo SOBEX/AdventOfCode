@@ -41,9 +41,8 @@ solve_2::#force_no_inline proc(input:[]string)->(result:=0){
       }
    }
    slice.sort_by(ps[:],proc(l,r:[2]int)->bool{if l.y!=r.y{return l.y<r.y}else{return l.x<r.x}})
-   for p1 in ps{
-      for p2 in ps{
-         if p1==p2 do continue
+   for p1,i in ps[:len(ps)-1]{
+      for p2 in ps[i+1:]{
          d:=[2]int{p1.y-p2.y,p2.x-p1.x}
          p3:=p1+d
          p4:=p2+d
@@ -52,7 +51,7 @@ solve_2::#force_no_inline proc(input:[]string)->(result:=0){
          }
       }
    }
-   return result/4
+   return result/2
 }
 
 main::proc(){
