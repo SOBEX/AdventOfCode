@@ -1,6 +1,5 @@
 package main
 
-import "core:strconv"
 import "base:intrinsics"
 import "core:fmt"
 import "core:math"
@@ -10,64 +9,72 @@ import "core:slice"
 import "core:strings"
 import "core:time"
 
-click::proc(button:string,result:^int){
+click::#force_inline proc(button:string,i:int)->int{
    switch button[0]{
    case '*':
-      assert(len(button)==2)
       v:=int(button[1]-'0')
-      result^*=v
+      return i*v
    case '/':
-      assert(len(button)==2)
       v:=int(button[1]-'0')
-      result^/=v
+      return i/v
    case 'o':
-      assert(button=="oct")
       buf:[128]u8
-      v:=strconv.write_int(buf[:],i64(result^),8) or_else panic("o")
-      result^=strconv.parse_int(v) or_else panic("o")
-   case 'b':
-      assert(button=="bksp")
-      result^/=10
-   case:
-      is_arrow:=strings.index(button,"->")
-      if is_arrow!=-1{
-         assert(len(button)==4)
-         l:=button[0]
-         r:=button[3]
-         buf:[128]u8
-         v:=strconv.write_int(buf[:],i64(result^),10) or_else panic("->")
-         for i in 0..<len(v){
-            if buf[i]==l{
-               buf[i]=r
-            }
+      copy:=i
+      result:=0
+      factor:=1
+      for{
+         digit:=copy&7
+         result+=digit*factor
+         copy>>=3
+         if copy==0{
+            return result
          }
-         result^=strconv.parse_int(v) or_else panic("->")
+         factor*=10
+      }
+   case 'b':
+      return i/10
+   case:
+      if len(button)==4{
+         left:=int(button[0]-'0')
+         right:=int(button[3]-'0')
+         copy:=i
+         result:=0
+         factor:=1
+         for{
+            digit:=copy%10
+            if digit==left{
+               result+=right*factor
+            }else{
+               result+=digit*factor
+            }
+            copy/=10
+            if copy==0{
+               return result
+            }
+            factor*=10
+         }
       }else{
-         assert(len(button)==1)
          v:=int(button[0]-'0')
-         result^*=10
-         result^+=v
+         return i*10+v
       }
    }
 }
 
 solve_1::#force_no_inline proc(input:[]string)->(result:=0){
-   raw_buttons:=strings.split(input[0]," ")
-   buttons:[dynamic]string
-   for raw_button in raw_buttons{
-      append(&buttons,raw_button[1:len(raw_button)-1])
+   buttons:=strings.split(input[0]," ")
+   for &button in buttons{
+      button=button[1:len(button)-1]
    }
-   seen:map[int]struct{}
+   seen:=make(map[int]struct{},2000)
    for a in buttons{
+      ai:=click(a,0)
+      seen[ai]={}
       for b in buttons{
+         bi:=click(b,ai)
+         seen[bi]={}
          for c in buttons{
-            i:=0
-            click(a,&i)
-            seen[i]={}
-            click(b,&i)
-            seen[i]={}
-            click(c,&i)
-            seen[i]={}
+            ci:=click(c,bi)
+            seen[ci]={}
          }
       }
    }
@@ -78,24 +85,22 @@ solve_1::#force_no_inline proc(input:[]string)->(result:=0){
 }
 
 solve_2::#force_no_inline proc(input:[]string)->(result:=0){
-   raw_buttons:=strings.split(input[0]," ")
-   buttons:[dynamic]string
-   for raw_button in raw_buttons{
-      append(&buttons,raw_button[1:len(raw_button)-1])
+   buttons:=strings.split(input[0]," ")
+   for &button in buttons{
+      button=button[1:len(button)-1]
    }
-   seen:[dynamic]int
-   seen_map:map[int]struct{}
+   seen:=make([dynamic]int,0,10000)
+   seen_map:=make(map[int]struct{},20000)
    append(&seen,0)
    seen_map[0]={}
    for i:=0;i<len(seen);i+=1{
       v:=seen[i]
       for button in buttons{
-         copy:=v
-         click(button,&copy)
-         if copy<10000{
-            if copy not_in seen_map{
-               seen_map[copy]={}
-               append(&seen,copy)
+         next:=click(button,v)
+         if next<10000{
+            if next not_in seen_map{
+               seen_map[next]={}
+               append(&seen,next)
             }
          }
       }
