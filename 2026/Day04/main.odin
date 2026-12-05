@@ -9,55 +9,40 @@ import "core:slice"
 import "core:strings"
 import "core:time"
 
-solve_1::#force_no_inline proc(input:[]string)->(result:=0){
-   for line in input{
-      l:=0
-      next:for{
-         l+=1
-         must:=make([]u8,l)
-         for c,i in transmute([]u8)line{
-            switch c{
-            case 'r','o','y','g','b','v':
-               if must[i%%l]!=0&&must[i%%l]!=c{
+solve::#force_inline proc(barcode:string)->int{
+   barcode:=transmute([]u8)barcode
+   _must:=intrinsics.alloca(len(barcode),1)
+   must:=_must[:len(barcode)]
+   l:=0
+   next:for{
+      slice.zero(must[:l])
+      l+=1
+      for c,i in barcode{
+         if c!='?'{
+            if must[i%l]!=0&&must[i%l]!=c{
+               if intrinsics.likely(i==l){
+                  l+=1
+               }else{
                   continue next
                }
-               must[i%%l]=c
-            case '?':
-               ;
-            case:
-               fmt.panicf("invalid",line,c,i)
             }
+            must[i%l]=c
          }
-         result+=l
-         break
       }
+      return l
+   }
+}
+
+solve_1::#force_no_inline proc(input:[]string)->(result:=0){
+   for line in input{
+      result+=solve(line)
    }
    return result
 }
 
 solve_2::#force_no_inline proc(input:[]string)->(result:=0){
    full:=strings.concatenate(input)
-   l:=0
-   next:for{
-      l+=1
-      must:=make([]u8,l)
-      for c,i in transmute([]u8)full{
-         switch c{
-         case 'r','o','y','g','b','v':
-            if must[i%%l]!=0&&must[i%%l]!=c{
-               continue next
-            }
-            must[i%%l]=c
-         case '?':
-            ;
-         case:
-            fmt.panicf("invalid",full,c,i)
-         }
-      }
-      result+=l
-      break
-   }
-   return result
+   return solve(full)
 }
 
 main::proc(){
