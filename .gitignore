@@ -18,3 +18,4 @@ Leaderboards/*.json
 Leaderboards/*.txt
 2023/Day09/consteval.cpp
 2025/Day10_z3_bindings/libz3.*
+2026/Day03_precomputed/precomputed_141x141.data
