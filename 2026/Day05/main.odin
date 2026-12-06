@@ -1,6 +1,7 @@
 package main
 
 import "base:intrinsics"
+import "core:container/bit_array"
 import "core:fmt"
 import "core:math"
 import "core:mem"
@@ -60,52 +61,55 @@ click::#force_inline proc(button:string,i:int)->int{
    }
 }
 
-solve_1::#force_no_inline proc(input:[]string)->(result:=0){
+solve_1::#force_no_inline proc(input:[]string)->(result:=0)#no_bounds_check{
    buttons:=strings.split(input[0]," ")
    for &button in buttons{
       button=button[1:len(button)-1]
    }
-   seen:=make(map[int]struct{},2000)
+   seen:bit_array.Bit_Array
+   bit_array.init(&seen,10000)
    for a in buttons{
       ai:=click(a,0)
-      seen[ai]={}
+      bit_array.unsafe_set(&seen,ai)
       for b in buttons{
          bi:=click(b,ai)
-         seen[bi]={}
+         bit_array.unsafe_set(&seen,bi)
          for c in buttons{
             ci:=click(c,bi)
-            seen[ci]={}
+            bit_array.unsafe_set(&seen,ci)
          }
       }
    }
-   for n in seen{
+   it:=bit_array.make_iterator(&seen)
+   for n in bit_array.iterate_by_set(&it){
       result+=n
    }
    return result
 }
 
-solve_2::#force_no_inline proc(input:[]string)->(result:=0){
+solve_2::#force_no_inline proc(input:[]string)->(result:=0)#no_bounds_check{
    buttons:=strings.split(input[0]," ")
    for &button in buttons{
       button=button[1:len(button)-1]
    }
-   seen:=make([dynamic]int,0,10000)
-   seen_map:=make(map[int]struct{},20000)
-   append(&seen,0)
-   seen_map[0]={}
-   for i:=0;i<len(seen);i+=1{
-      v:=seen[i]
+   seen:bit_array.Bit_Array
+   bit_array.init(&seen,10000)
+   queue:=make([dynamic]int,0,10000)
+   append(&queue,0)
+   bit_array.unsafe_set(&seen,0)
+   for i:=0;i<len(queue);i+=1{
+      v:=queue[i]
       for button in buttons{
          next:=click(button,v)
          if next<10000{
-            if next not_in seen_map{
-               seen_map[next]={}
-               append(&seen,next)
+            if !bit_array.unsafe_get(&seen,next){
+               bit_array.unsafe_set(&seen,next)
+               append(&queue,next)
             }
          }
       }
    }
-   for n in seen{
+   for n in queue{
       result+=n
    }
    return result
