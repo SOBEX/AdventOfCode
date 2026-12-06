@@ -11,26 +11,23 @@ import "core:time"
 
 solve::#force_inline proc(barcode:string)->int{
    barcode:=transmute([]u8)barcode
-   _must:=intrinsics.alloca(len(barcode),1)
-   must:=_must[:len(barcode)]
-   l:=0
-   next:for{
-      slice.zero(must[:l])
-      l+=1
-      for c,i in barcode{
-         if c!='?'{
-            if must[i%l]!=0&&must[i%l]!=c{
-               if intrinsics.likely(i==l){
-                  l+=1
-               }else{
+   next: for l:=1;true;l+=1{
+      for start in 0..<l{
+         must:u8
+         for i:=start;i<len(barcode);i+=l{
+            c:=barcode[i]
+            if c!='?'{
+               if must==0{
+                  must=c
+               }else if must!=c{
                   continue next
                }
             }
-            must[i%l]=c
          }
       }
       return l
    }
+   return len(barcode)
 }
 
 solve_1::#force_no_inline proc(input:[]string)->(result:=0){
