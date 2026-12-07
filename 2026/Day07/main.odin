@@ -67,62 +67,102 @@ solve_1::#force_no_inline proc(input:[]string)->(result:[2]int){
    return coords["SHOVEL"]
 }
 
-import z3 "./odin-z3-bindings"
-
-unslice::#force_inline proc(slice:[]$T)->(n:int,data:[^]T){
-   return len(slice),raw_data(slice)
-}
-
 solve_2::#force_no_inline proc(input:[]string)->(result:[2]f64){
-   cfg:=z3.mk_config()
-   defer z3.del_config(cfg)
-   ctx:=z3.mk_context(cfg)
-   defer z3.del_context(ctx)
-   solver:=z3.mk_solver(ctx)
-   z3.solver_inc_ref(ctx,solver)
-   defer z3.solver_dec_ref(ctx,solver)
-   real_sort:=z3.mk_real_sort(ctx)
+   equations:[dynamic]map[string][2]f64
+   solved:map[string][2]f64
    for line in input{
       if strings.contains(line,"is at"){
          _y:=line
          node:=strings.split_iterator(&_y," is at ") or_else panic("")
          _x:=strings.split_iterator(&_y,",") or_else panic("")
-         x:=strconv.parse_int(_x) or_else panic("")
-         y:=strconv.parse_int(_y) or_else panic("")
-         z3.solver_assert(ctx,solver,z3.mk_eq(ctx,z3.mk_const(ctx,z3.mk_string_symbol(ctx,fmt.ctprint(node,"_x",sep="")),real_sort),z3.mk_real(ctx,i32(x),1)))
-         z3.solver_assert(ctx,solver,z3.mk_eq(ctx,z3.mk_const(ctx,z3.mk_string_symbol(ctx,fmt.ctprint(node,"_y",sep="")),real_sort),z3.mk_real(ctx,i32(y),1)))
+         x:=strconv.parse_f64(_x) or_else panic("")
+         y:=strconv.parse_f64(_y) or_else panic("")
+         solved[node]={x,y}
       }else if strings.contains(line,"between"){
          right:=line
          node:=strings.split_iterator(&right," is between ") or_else panic("")
          left:=strings.split_iterator(&right," and ") or_else panic("")
-         x:=[]z3.Ast{z3.mk_const(ctx,z3.mk_string_symbol(ctx,fmt.ctprint(left,"_x",sep="")),real_sort),z3.mk_const(ctx,z3.mk_string_symbol(ctx,fmt.ctprint(right,"_x",sep="")),real_sort)}
-         y:=[]z3.Ast{z3.mk_const(ctx,z3.mk_string_symbol(ctx,fmt.ctprint(left,"_y",sep="")),real_sort),z3.mk_const(ctx,z3.mk_string_symbol(ctx,fmt.ctprint(right,"_y",sep="")),real_sort)}
-         z3.solver_assert(ctx,solver,z3.mk_eq(ctx,z3.mk_const(ctx,z3.mk_string_symbol(ctx,fmt.ctprint(node,"_x",sep="")),real_sort),z3.mk_div(ctx,z3.mk_add(ctx,unslice(x)),z3.mk_real(ctx,2,1))))
-         z3.solver_assert(ctx,solver,z3.mk_eq(ctx,z3.mk_const(ctx,z3.mk_string_symbol(ctx,fmt.ctprint(node,"_y",sep="")),real_sort),z3.mk_div(ctx,z3.mk_add(ctx,unslice(y)),z3.mk_real(ctx,2,1))))
+         this:map[string][2]f64
+         this[node]=2
+         this[left]=-1
+         this[right]=-1
+         this["="]=0
+         append(&equations,this)
       }else{
          other:=line
          node:=strings.split_iterator(&other," is ") or_else panic("")
          _x:=strings.split_iterator(&other,",") or_else panic("")
          _y:=strings.split_iterator(&other," from ") or_else panic("")
-         x:=strconv.parse_int(_x) or_else panic("")
-         y:=strconv.parse_int(_y) or_else panic("")
-         xs:=[]z3.Ast{z3.mk_const(ctx,z3.mk_string_symbol(ctx,fmt.ctprint(other,"_x",sep="")),real_sort),z3.mk_real(ctx,i32(x),1)}
-         ys:=[]z3.Ast{z3.mk_const(ctx,z3.mk_string_symbol(ctx,fmt.ctprint(other,"_y",sep="")),real_sort),z3.mk_real(ctx,i32(y),1)}
-         z3.solver_assert(ctx,solver,z3.mk_eq(ctx,z3.mk_const(ctx,z3.mk_string_symbol(ctx,fmt.ctprint(node,"_x",sep="")),real_sort),z3.mk_add(ctx,unslice(xs))))
-         z3.solver_assert(ctx,solver,z3.mk_eq(ctx,z3.mk_const(ctx,z3.mk_string_symbol(ctx,fmt.ctprint(node,"_y",sep="")),real_sort),z3.mk_add(ctx,unslice(ys))))
+         x:=strconv.parse_f64(_x) or_else panic("")
+         y:=strconv.parse_f64(_y) or_else panic("")
+         this:map[string][2]f64
+         this[node]=1
+         this[other]=-1
+         this["="]={x,y}
+         append(&equations,this)
       }
    }
-   ensure(z3.solver_check(ctx,solver)==.TRUE)
-   model:=z3.solver_get_model(ctx,solver)
-   z3.model_inc_ref(ctx,model)
-   defer z3.model_dec_ref(ctx,model)
-   x_ast:z3.Ast
-   ensure(z3.model_eval(ctx,model,z3.mk_const(ctx,z3.mk_string_symbol(ctx,"X_x"),real_sort),false,&x_ast))
-   x:=z3.get_numeral_double(ctx,x_ast)
-   y_ast:z3.Ast
-   ensure(z3.model_eval(ctx,model,z3.mk_const(ctx,z3.mk_string_symbol(ctx,"X_y"),real_sort),false,&y_ast))
-   y:=z3.get_numeral_double(ctx,y_ast)
-   return {x,y}
+   for{
+      done:=true
+      for i:=0;i<len(equations);{
+         equation:=&equations[i]
+         if len(equation)==1{
+            fmt.println("?",equation)
+            unordered_remove(&equations,i)
+         }else if len(equation)==2{
+            for key in equation{
+               if key!="="{
+                  solved[key]=equation["="]/equation[key]
+                  break
+               }
+            }
+            unordered_remove(&equations,i)
+         }else{
+            i+=1
+         }
+      }
+      for &equation in equations{
+         for key in equation{
+            if key in solved{
+               equation["="]-=solved[key]*equation[key]
+               delete_key(&equation,key)
+               done=false
+            }
+         }
+      }
+      if done{
+         for base,basei in equations{
+            if len(base)==3{
+               for key,value in base{
+                  if key!="="{
+                     for &equation,equationi in equations{
+                        if basei!=equationi&&key in equation{
+                           factor:=equation[key]/value
+                           for node,node_value in base{
+                              if node in equation{
+                                 equation[node]-=factor*node_value
+                                 if node!="="&&abs(equation[node].x)<0.001&&abs(equation[node].y)<0.001{
+                                    delete_key(&equation,node)
+                                 }
+                              }else{
+                                 equation[node]=-factor*node_value
+                              }
+                           }
+                           delete_key(&equation,key)
+                           done=false
+                        }
+                     }
+                     break
+                  }
+               }
+            }
+         }
+      }
+      if done{
+         break
+      }
+   }
+   return solved["X"]
 }
 
 main::proc(){
