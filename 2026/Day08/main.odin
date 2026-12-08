@@ -10,19 +10,25 @@ import "core:strconv"
 import "core:strings"
 import "core:time"
 
+solve::#force_inline proc(seed:string,start:int,length:int)->string{
+   s:=make([]u8,length)
+   for &c,i in s{
+      i:=start-1+i
+      for !(i<len(seed)){
+         x:=i-len(seed)
+         n:=int((math.sqrt(f64(8*x+1))-1)/2)
+         i=n*2-(x-((n*n)+n)/2)
+      }
+      c=seed[i]
+   }
+   return string(s)
+}
+
 solve_1::#force_no_inline proc(input:[]string)->(result:string){
    seed:=strings.trim_prefix(input[0],"Seed: ")
    start:=strconv.parse_int(strings.trim_prefix(input[1],"Password start: ")) or_else panic("")
    length:=strconv.parse_int(strings.trim_prefix(input[2],"Password length: ")) or_else panic("")
-   i:=strings.clone(seed)
-   c:=0
-   l:=1
-   for len(i)<start+length{
-      i=strings.concatenate({i,strings.reverse(i[c:c+l])})
-      c+=1
-      l+=1
-   }
-   return i[start-1:start-1+length]
+   return solve(seed,start,length)
 }
 
 solve_2::#force_no_inline proc(input:[]string)->(result:string){
@@ -30,30 +36,7 @@ solve_2::#force_no_inline proc(input:[]string)->(result:string){
    start:=strconv.parse_int(strings.trim_prefix(input[1],"Password start: ")) or_else panic("")
    length:=strconv.parse_int(strings.trim_prefix(input[2],"Password length: ")) or_else panic("")
    start+=100000000000000
-   Segment::struct{range:[2]int,from:[2]int}
-   segments:[dynamic]Segment
-   end:=len(seed)
-   c:=0
-   l:=1
-   for end<start+1+length{
-      append(&segments,{{end,end+l},{c,c+l}})
-      end+=l
-      c+=1
-      l+=1
-   }
-   s:=make([]u8,length)
-   for &c,i in s{
-      i:=start-1+i
-      #reverse for segment in segments{
-         before:=i
-         if segment.range[0]<=i&&i<segment.range[1]{
-            l:=segment.range[1]-segment.range[0]-1
-            i=(l-(i-segment.range[0]))+segment.from[0]
-         }
-      }
-      c=seed[i]
-   }
-   return string(s)
+   return solve(seed,start,length)
 }
 
 main::proc(){
