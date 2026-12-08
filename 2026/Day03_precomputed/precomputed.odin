@@ -1,10 +1,9 @@
 package main
 
 import "core:bufio"
-import "base:intrinsics"
+import "core:fmt"
 import "core:mem"
 import "core:os"
-import "core:fmt"
 import "core:slice"
 
 precompute::proc(X,Y:$T){
@@ -52,6 +51,7 @@ precompute::proc(X,Y:$T){
       }
       return false
    })
+   unique_squares:=slice.unique(squares[:])
    f,err:=os.create(fmt.tprintf("precomputed_%dx%d.data",X,Y))
    assert(err==nil)
    defer os.close(f)
@@ -59,7 +59,7 @@ precompute::proc(X,Y:$T){
    bufio.writer_init(&writer,os.to_writer(f))
    defer bufio.writer_destroy(&writer)
    defer bufio.writer_flush(&writer)
-   for &square in slice.unique(squares[:]){
+   for &square in slice.unique(unique_squares){
       bufio.writer_write(&writer,mem.ptr_to_bytes(&square))
    }
 }
